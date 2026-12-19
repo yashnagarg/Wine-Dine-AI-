@@ -4,6 +4,7 @@ import com.winedine.controller.AgentController;
 import com.winedine.model.AgentResponse;
 import com.winedine.model.ResponseType;
 import com.winedine.ui.ResultFormatter;
+import com.winedine.ui.CliApp;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -78,7 +79,16 @@ public final class EvalSession {
     }
 
     private static String format(AgentResponse response) {
-        StringBuilder text = new StringBuilder(response.getMessage());
+        if (response.getType() != ResponseType.RESULTS) {
+            return response.getMessage();
+        }
+        StringBuilder text = new StringBuilder(CliApp.searchingLine(response.getConstraints()));
+        if (!response.getMessage().isEmpty()) {
+            text.append('\n').append(response.getMessage());
+        }
+        if (response.getResults().isEmpty()) {
+            return text.append("\nNo results.").toString();
+        }
         for (int i = 0; i < response.getResults().size(); i++) {
             if (text.length() > 0) text.append('\n');
             var result = response.getResults().get(i);
@@ -87,7 +97,6 @@ public final class EvalSession {
                 text.append("\n  ! ").append(warning);
             }
         }
-        if (text.length() == 0) return "No results.";
         return text.toString();
     }
 }

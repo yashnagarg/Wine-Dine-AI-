@@ -139,7 +139,7 @@ public class CliApp {
                 break;
             case RESULTS:
                 SearchConstraints c = response.getConstraints();
-                out.println("Searching: " + summary(c));
+                out.println(searchingLine(c));
                 if (!response.getMessage().isEmpty()) {
                     out.println(response.getMessage());
                 }
@@ -164,8 +164,8 @@ public class CliApp {
         out.println("Use /show N, /explain N or /map N for more. Type a change to refine, or /new for a different search.");
     }
 
-    static String summary(SearchConstraints c) {
-        StringBuilder sb = new StringBuilder();
+    public static String searchingLine(SearchConstraints c) {
+        StringBuilder sb = new StringBuilder("Searching: ");
         sb.append(c.getLocation() == null ? "anywhere" : "near " + c.getLocation());
         if (c.getDay() != null) sb.append(", ").append(c.getDay());
         if (c.hasTimeWindow()) sb.append(", ").append(c.getStartTime()).append("-").append(c.getEndTime());

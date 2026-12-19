@@ -6,6 +6,7 @@ import com.winedine.agent.RestaurantAgent;
 import com.winedine.data.CuratedProviderFactory;
 import com.winedine.service.RecommendationService;
 import com.winedine.service.HistoryService;
+import com.winedine.ui.CliApp;
 import com.winedine.model.AgentResponse;
 import com.winedine.model.SearchConstraints;
 import java.util.List;
@@ -157,7 +158,7 @@ class EvalSessionTest {
                 {"id":"1","input":"first","otlp":{}}
                 {"id":"2","input":"second","otlp":{}}
                 """, empty, out));
-        assertEquals("No matching places.", outputs(out)[0].getString("output"));
+        assertTrue(outputs(out)[0].getString("output").contains("No matching places."));
         assertEquals(2, outputs(out).length);
     }
 
@@ -190,6 +191,7 @@ class EvalSessionTest {
                 """, controller, out));
         assertEquals(2, outputs(out).length);
         assertTrue(outputs(out)[0].getString("output").contains("Toronto happy hours"));
+        assertFalse(outputs(out)[0].getString("output").startsWith("Searching:"));
         assertTrue(outputs(out)[1].getString("output").contains("Toronto happy hours"));
     }
 
@@ -319,5 +321,29 @@ class EvalSessionTest {
         }
         assertEquals(5, facts.size());
         assertTrue(facts.get(4).contains(controller.getResult(2).getRestaurant().getName()));
+    }
+
+    @Test
+    void searchAndRefinementExposeTheCliSummary() {
+        var llm = new OpenAILLMClient("test-model", body -> {
+            if (message(body, 0).startsWith("You extract")) return modelReply(SEARCH_JSON);
+            assertTrue(message(body, 0).startsWith("The user is refining"));
+            return modelReply("{\"inScope\":true,\"maxBudgetPerPerson\":10,\"rankingProfile\":\"DISTANCE_FIRST\"}");
+        }, java.time.Clock.systemUTC());
+        AgentController controller = controller(llm);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        assertEquals(0, runLines("""
+                {"id":"1","input":"Find a happy hour near Osgoode Station","otlp":{}}
+                {"id":"2","input":"Make it $10 per person and sort closest first","otlp":{}}
+                """, controller, out));
+        JSONObject[] responses = outputs(out);
+        String first = responses[0].getString("output");
+        String second = responses[1].getString("output");
+        assertTrue(first.startsWith("Searching:"));
+        assertTrue(first.contains("up to $15.0 pp"));
+        assertTrue(second.startsWith(CliApp.searchingLine(controller.getConstraints())));
+        assertTrue(second.contains("up to $10.0 pp"));
+        assertTrue(second.contains("ranked distance first"));
+        assertTrue(second.contains("\n1. "));
     }
 }
