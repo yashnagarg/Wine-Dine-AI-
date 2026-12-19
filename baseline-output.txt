@@ -1,0 +1,18 @@
+Wine&Dine AI - Toronto happy-hour finder  (language model: OpenAI gpt-4o-mini)
+
+> cheap beer and wings near Osgoode Station on Friday 3-7pm under 15 dollars
+Searching: near Osgoode Station, FRIDAY, 15:00-19:00, up to $15.0 pp, wants wings/beer, ranked budget first
+1. Aloette Bay (Bar & restaurant) - 0.9 km - $12 signature cocktails, $6 draft beer, $12 wine by the glass (5 oz) [comparable]
+     ! Price unavailable, budget could not be verified
+     ! Deal information may be outdated (last updated 2026-11-10)
+2. GRETA Bar YYZ (Arcade bar) - 1.4 km - $7 shafts, highballs, beer, Corona bottles, house wine and Hornitos tequila shots; $10 Casamigos Blanco; $12 handcrafted cocktails; $5 Red Bull; select food specials [comparable]
+     ! Price unavailable, budget could not be verified
+     ! Deal information may be outdated (last updated 2026-11-10)
+3. Bobby Bermuda's Sunset Bar (Bar & restaurant) - 1.5 km - $5 fireball, $8 margs, $6 beers, $7 wine glasses [comparable]
+     ! Price unavailable, budget could not be verified
+     ! Deal information may be outdated (last updated 2026-11-10)
+4. Voodoo Child Cocktail & Espresso Bar (Cocktail bar) - 1.6 km - $12 cocktails and wine by the glass, $5 lager, $5 Blackbird shots [comparable]
+     ! Price unavailable, budget could not be verified
+     ! Deal information may be outdated (last updated 2026-11-10)
+Use /show N, /explain N or /map N for more. Type a change to refine, or /new for a different search.
+Bye!
