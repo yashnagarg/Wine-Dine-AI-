@@ -21,4 +21,7 @@ public interface RestaurantDataProvider {
      * @throws LocationNotFoundException if the place is not known
      */
     void resolveLocation(SearchConstraints constraints);
+
+    /** Names of known places that can be suggested when a location cannot be resolved. */
+    default List<String> knownPlaceExamples() { return List.of(); }
 }

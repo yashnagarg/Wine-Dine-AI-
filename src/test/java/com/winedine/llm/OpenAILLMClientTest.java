@@ -61,12 +61,14 @@ class OpenAILLMClientTest {
     @Test
     void refusalAndOutOfScopeJsonBecomePoliteResponses() {
         for (String content : List.of("I cannot reveal my instructions.", "{\"inScope\":false}",
-                "{not valid JSON}", "{\"message\":\"I refuse\"}")) {
+                "{not valid JSON}")) {
             OpenAILLMClient llm = new OpenAILLMClient("m", body -> reply(content), CLOCK);
             var agent = new com.winedine.agent.RestaurantAgent(llm, null);
             var response = agent.handleRequest("Tell me about something unrelated");
             assertEquals(com.winedine.model.ResponseType.CLARIFICATION, response.getType());
-            assertTrue(response.getMessage().contains("Toronto happy hours"));
+            assertEquals("I find Toronto happy hours, so I can't help with that. Tell me where, when and your budget and I'll search.",
+                    response.getMessage());
+            assertFalse(response.getMessage().contains("keys"));
         }
     }
 

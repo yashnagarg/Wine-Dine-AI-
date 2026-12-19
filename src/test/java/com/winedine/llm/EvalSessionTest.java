@@ -131,7 +131,7 @@ class EvalSessionTest {
                 """, controller(), out));
         JSONObject[] responses = outputs(out);
         assertEquals(2, responses.length);
-        assertTrue(responses[0].getString("output").contains("don't know the place"));
+        assertTrue(responses[0].getString("output").toLowerCase(java.util.Locale.ROOT).contains("don't have 'atlantis'"));
         assertEquals("2", responses[1].getString("id"));
     }
 

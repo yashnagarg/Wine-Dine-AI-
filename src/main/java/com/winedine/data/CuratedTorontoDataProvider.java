@@ -66,6 +66,7 @@ public class CuratedTorontoDataProvider implements RestaurantDataProvider {
 
     private final Map<String, Restaurant> restaurantsById = new LinkedHashMap<>();
     private final Map<String, double[]> landmarksByName = new LinkedHashMap<>();
+    private final List<String> landmarkNames = new ArrayList<>();
 
     public CuratedTorontoDataProvider(DatasetFile dataset) {
         if (dataset == null) {
@@ -117,12 +118,39 @@ public class CuratedTorontoDataProvider implements RestaurantDataProvider {
         if (text == null || text.isBlank() || constraints.hasLocationCoordinates()) {
             return;
         }
+        String venueName = withoutThe(text);
+        for (Restaurant restaurant : restaurantsById.values()) {
+            if (withoutThe(restaurant.getName()).equals(venueName)) {
+                if (!restaurant.hasValidLocation()) throw new LocationNotFoundException(text);
+                constraints.setSearchLatitude(restaurant.getLatitude());
+                constraints.setSearchLongitude(restaurant.getLongitude());
+                return;
+            }
+        }
         double[] coords = lookup(text);
         if (coords == null) {
             throw new LocationNotFoundException(text);
         }
         constraints.setSearchLatitude(coords[0]);
         constraints.setSearchLongitude(coords[1]);
+    }
+
+    private static String withoutThe(String text) {
+        return normalize(text).replaceFirst("^the ", "");
+    }
+
+    @Override
+    public List<String> knownPlaceExamples() {
+        List<String> examples = new ArrayList<>();
+        for (String preferred : List.of("King West", "Entertainment District", "Yorkville", "Harbourfront",
+                "Liberty Village", "Financial District", "Osgoode Station")) {
+            if (landmarksByName.containsKey(normalize(preferred))) examples.add(preferred);
+        }
+        for (String name : landmarkNames) {
+            if (examples.size() >= 7) break;
+            if (examples.stream().noneMatch(e -> normalize(e).equals(normalize(name)))) examples.add(name);
+        }
+        return examples;
     }
 
     /** Exact name or alias first; otherwise the longest known name or alias contained in the text. */
@@ -147,6 +175,7 @@ public class CuratedTorontoDataProvider implements RestaurantDataProvider {
             throw new DataLoadException("Landmark needs a name, latitude and longitude");
         }
         double[] coords = {record.latitude, record.longitude};
+        landmarkNames.add(record.name);
         landmarksByName.put(normalize(record.name), coords);
         if (record.aliases != null) {
             for (String alias : record.aliases) {

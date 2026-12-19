@@ -95,6 +95,13 @@ public class SearchConstraints {
 
     public boolean isComplete() { return getMissingFields().isEmpty(); }
 
+    public boolean hasAnyFields() {
+        return groupSize != null || maxBudgetPerPerson != null || maxDrinkPrice != null
+                || day != null || startTime != null || endTime != null
+                || (location != null && !location.isBlank()) || maxDistanceKm != null
+                || !allPreferences().isEmpty() || happyHourRequired != null || rankingProfile != null;
+    }
+
     /**
      * Applies a set of changes: every value set in {@code changes} replaces the current one,
      * everything else is kept. Changing the location clears old coordinates so they get re-resolved.

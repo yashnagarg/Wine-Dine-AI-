@@ -123,6 +123,21 @@ public class RestaurantAgent {
     // ---- internal ----
 
     private AgentResponse advance() {
+        if (service != null && constraints.getLocation() != null) {
+            try {
+                service.getProvider().resolveLocation(constraints);
+            } catch (LocationNotFoundException e) {
+                return unknownPlace(e.getLocationText());
+            } catch (DataLoadException e) {
+                return AgentResponse.error("The restaurant data could not be loaded: " + e.getMessage());
+            }
+        }
+        if (!constraints.hasAnyFields()) {
+            awaitingClarification = true;
+            return AgentResponse.clarification(
+                    "Where, when and what budget should I use? For example: Osgoode Station, Friday 5-7pm, under $15.",
+                    constraints.copy());
+        }
         List<String> missing = constraints.getMissingFields();
         boolean mustAsk = missing.contains("location"); // a search is impossible without a place
         boolean mayAsk = !missing.isEmpty() && clarificationRounds < MAX_CLARIFICATION_ROUNDS;
@@ -140,6 +155,15 @@ public class RestaurantAgent {
         return search();
     }
 
+    private AgentResponse unknownPlace(String place) {
+        constraints.setLocation(null).setSearchLatitude(null).setSearchLongitude(null);
+        awaitingClarification = true;
+        List<String> examples = service.getProvider().knownPlaceExamples();
+        String suggestions = examples.isEmpty() ? "" : " I know areas like " + String.join(", ", examples) + ".";
+        return AgentResponse.clarification("I don't have '" + place + "' in my dataset."
+                + suggestions + " Which one should I use?", constraints.copy());
+    }
+
     private AgentResponse search() {
         try {
             results = service.findMatches(constraints);
@@ -152,11 +176,7 @@ public class RestaurantAgent {
             }
             return AgentResponse.results(results, constraints.copy(), notice);
         } catch (LocationNotFoundException e) {
-            constraints.setLocation(null).setSearchLatitude(null).setSearchLongitude(null);
-            awaitingClarification = true;
-            return AgentResponse.clarification("I don't know the place \"" + e.getLocationText()
-                    + "\". Try a Toronto station or neighbourhood, for example Osgoode Station or Kensington Market.",
-                    constraints.copy());
+            return unknownPlace(e.getLocationText());
         } catch (DataLoadException e) {
             return AgentResponse.error("The restaurant data could not be loaded: " + e.getMessage());
         }

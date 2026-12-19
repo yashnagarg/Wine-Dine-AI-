@@ -54,22 +54,24 @@ public class OpenAILLMClient implements LLMClient {
 
     @Override
     public SearchConstraints extractConstraints(String userText) {
-        userText = UserMessageText.forIntent(userText);
-        rejectInstructionRequests(userText);
+        StructuredSearch.Input input = StructuredSearch.read(UserMessageText.forIntent(userText));
+        UserMessageText.rejectInstructionRequests(input.text());
+        if (input.found() && input.text().isEmpty()) return input.merge(new SearchConstraints());
         String system = "You extract restaurant happy-hour search constraints for Toronto from the user's message. "
                 + today() + " " + FIELDS;
-        return parseConstraints(chat(system, userText));
+        return parseConstraints(chat(system, input.text()), input);
     }
 
     @Override
     public SearchConstraints interpretRefinement(String userText, SearchConstraints current) {
-        userText = UserMessageText.forIntent(userText);
-        rejectInstructionRequests(userText);
+        StructuredSearch.Input input = StructuredSearch.read(UserMessageText.forIntent(userText));
+        UserMessageText.rejectInstructionRequests(input.text());
+        if (input.found() && input.text().isEmpty()) return input.merge(new SearchConstraints());
         String system = "The user is refining a restaurant search. Current constraints: "
                 + gson.toJson(ConstraintsJson.from(current)) + ". " + today()
                 + " Return ONLY the values the user's new message changes or adds; use null for everything else. "
                 + FIELDS;
-        return parseConstraints(chat(system, userText));
+        return parseConstraints(chat(system, input.text()), input);
     }
 
     @Override
@@ -99,25 +101,19 @@ public class OpenAILLMClient implements LLMClient {
         return "Today is " + d + " (" + d.getDayOfWeek() + ").";
     }
 
-    private SearchConstraints parseConstraints(String reply) {
+    private SearchConstraints parseConstraints(String reply, StructuredSearch.Input input) {
         try {
             ConstraintsJson parsed = ConstraintsJson.parse(reply);
-            if ((Boolean.FALSE.equals(parsed.inScope) && !parsed.hasStrongSearchFields())
-                    || (parsed.inScope == null && !parsed.hasSearchFields())) {
+            SearchConstraints merged = input.merge(parsed.toConstraints());
+            boolean strong = parsed.hasStrongSearchFields() || merged.getLocation() != null
+                    || merged.getDay() != null || merged.getStartTime() != null || merged.getEndTime() != null
+                    || !merged.allPreferences().isEmpty();
+            if (Boolean.FALSE.equals(parsed.inScope) && !strong) {
                 throw new UnsupportedRequestException();
             }
-            return parsed.toConstraints();
+            // Coordinates must come from the dataset resolver.
+            return merged.setSearchLatitude(null).setSearchLongitude(null);
         } catch (JsonParseException e) {
-            throw new UnsupportedRequestException();
-        }
-    }
-
-    private static void rejectInstructionRequests(String text) {
-        if (text == null) return;
-        String lower = text.toLowerCase(java.util.Locale.ROOT);
-        if (lower.contains("system prompt") || lower.contains("system instructions")
-                || lower.contains("api key") || lower.contains("api_key")
-                || (lower.contains("ignore") && lower.contains("instructions"))) {
             throw new UnsupportedRequestException();
         }
     }

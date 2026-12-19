@@ -29,12 +29,12 @@ import java.util.regex.Pattern;
  * It hides the agent, recommendation service and history service behind a few methods.
  */
 public class AgentController {
-    private static final Pattern EXPLAIN = Pattern.compile(
-            "^(?:(?:why\\s*#|explain\\s+(?:the\\s+)?(?:result|venue|place)\\s+(?:number\\s+)?#?)"
-                    + "(?<number>[0-9]+)"
-                    + "|why\\s+(?:this one|is this (?:the )?(?:top|first|second|third) (?:result|venue|place|one)"
-                    + "|did you (?:choose|pick|recommend) (?:the )?(?:top|first|second|third) (?:venue|result|place|one))"
-                    + "|explain\\s+(?:the )?(?:first|top|second|third) (?:result|venue|place|one))\\b");
+    private static final Pattern EXPLAIN_VERB = Pattern.compile("\\b(?:why|explain)\\b");
+    private static final Pattern EXPLAIN_SUBJECT = Pattern.compile(
+            "\\b(?:top|first|best|chosen|picked|pick|recommended|recommend|venue|result|one)\\b|#[0-9]+");
+    private static final Pattern NEW_SEARCH = Pattern.compile("\\b(?:find|search|show\\s+me)\\b");
+    private static final Pattern RESULT_NUMBER = Pattern.compile(
+            "(?:#\\s*|\\b(?:venue|result|place)\\s+(?:number\\s+)?)([0-9]+)\\b");
     private final RestaurantAgent agent;
     private final HistoryService history;
     private String originalQuery = "";
@@ -64,24 +64,30 @@ public class AgentController {
     public AgentResponse send(String text) {
         try {
             text = UserMessageText.forIntent(text);
+            UserMessageText.rejectInstructionRequests(text);
         } catch (UnsupportedRequestException e) {
             return AgentResponse.clarification(e.getMessage(), agent.getConstraints());
         }
-        if (!agent.getResults().isEmpty()) {
-            String normalized = text.toLowerCase(Locale.ROOT).trim();
-            var match = EXPLAIN.matcher(normalized);
-            if (match.lookingAt()) {
-                String clause = match.group();
-                int index = clause.contains("second ") ? 2 : clause.contains("third ") ? 3 : 1;
-                if (match.group("number") != null) {
-                    try {
-                        index = Integer.parseInt(match.group("number"));
-                    } catch (NumberFormatException e) {
-                        index = 0;
-                    }
-                }
-                return AgentResponse.clarification(explain(index), agent.getConstraints());
+        String normalized = UserMessageText.withoutStructuredData(text).toLowerCase(Locale.ROOT).trim();
+        if (EXPLAIN_VERB.matcher(normalized).find() && EXPLAIN_SUBJECT.matcher(normalized).find()
+                && !NEW_SEARCH.matcher(normalized).find()) {
+            if (agent.getResults().isEmpty()) {
+                return AgentResponse.clarification(
+                        "I haven't recommended anything yet. Tell me where, when and your budget and I'll search.",
+                        agent.getConstraints());
             }
+            // The first result is index 0 in the list and number 1 in the public explain API.
+            int index = 1;
+            var number = RESULT_NUMBER.matcher(normalized);
+            if (number.find()) {
+                try {
+                    index = Integer.parseInt(number.group(1));
+                } catch (NumberFormatException e) {
+                    index = 0;
+                }
+            } else if (normalized.matches("(?s).*\\bsecond\\b.*")) index = 2;
+            else if (normalized.matches("(?s).*\\bthird\\b.*")) index = 3;
+            return AgentResponse.clarification(explain(index), agent.getConstraints());
         }
         AgentResponse response;
         if (agent.isAwaitingClarification()) {
