@@ -26,13 +26,24 @@ final class StructuredSearch {
     record Input(String text, SearchConstraints values, List<String> preferences, boolean found) {
         SearchConstraints merge(SearchConstraints model) {
             SearchConstraints result = model.copy();
-            result.update(values);
-            if (result.getDrinkPreferences().isEmpty()) {
-                result.setDrinkPreferences(classify(preferences, DRINKS));
+            if (!found) return result;
+            // Only these fields are read from input JSON. Never merge defaults for
+            // fields such as happyHourRequired or rankingProfile.
+            if (values.getLocation() != null) {
+                if (!values.getLocation().equalsIgnoreCase(result.getLocation())) {
+                    result.setSearchLatitude(null).setSearchLongitude(null);
+                }
+                result.setLocation(values.getLocation());
             }
-            if (result.getFoodPreferences().isEmpty()) {
-                result.setFoodPreferences(classify(preferences, FOODS));
-            }
+            if (values.getDay() != null) result.setDay(values.getDay());
+            if (values.getStartTime() != null) result.setStartTime(values.getStartTime());
+            if (values.getEndTime() != null) result.setEndTime(values.getEndTime());
+            if (values.getMaxBudgetPerPerson() != null) result.setMaxBudgetPerPerson(values.getMaxBudgetPerPerson());
+            if (values.getMaxDistanceKm() != null) result.setMaxDistanceKm(values.getMaxDistanceKm());
+            List<String> drinks = classify(preferences, DRINKS);
+            List<String> foods = classify(preferences, FOODS);
+            if (!drinks.isEmpty()) result.setDrinkPreferences(drinks);
+            if (!foods.isEmpty()) result.setFoodPreferences(foods);
             return result;
         }
     }
