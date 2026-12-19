@@ -4,6 +4,7 @@ import com.winedine.config.AppConfig;
 import com.winedine.controller.AgentController;
 import com.winedine.data.DataLoadException;
 import com.winedine.ui.CliApp;
+import com.winedine.llm.EvalSession;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -26,6 +27,12 @@ public final class Main {
 
     /** Runs the CLI and returns the exit code (0 ok, 1 could not start, 2 bad options). */
     static int run(String[] args, java.io.InputStream stdin, PrintStream stdout, PrintStream stderr) throws IOException {
+        return run(args, stdin, stdout, stderr,
+                eval -> eval ? AppConfig.load(null) : AppConfig.load());
+    }
+
+    static int run(String[] args, java.io.InputStream stdin, PrintStream stdout, PrintStream stderr,
+                   java.util.function.Function<Boolean, AppConfig> configLoader) throws IOException {
         CliOptions options;
         try {
             options = CliOptions.parse(args);
@@ -38,9 +45,26 @@ public final class Main {
             stdout.println(CliOptions.USAGE);
             return 0;
         }
-        AppConfig config = AppConfig.load().withOverrides(options.getOverrides());
+        if (options.isEvalSession()) {
+            // SDK and exporter diagnostics must never reach the JSON-lines stream.
+            java.util.logging.LogManager.getLogManager().reset();
+            java.util.logging.Logger.getLogger("").setLevel(java.util.logging.Level.OFF);
+        }
+        AppConfig config = configLoader.apply(options.isEvalSession()).withOverrides(options.getOverrides());
+        if (options.isEvalSession()) {
+            if (!config.hasApiKey() && !config.isUseMockLlm()) {
+                stderr.println("Evaluation requires LLM_API_KEY or OPENAI_API_KEY, or explicit mock mode.");
+                return 1;
+            }
+            try {
+                return EvalSession.run(stdin, stdout, stderr, AgentController.create(config));
+            } catch (RuntimeException e) {
+                stderr.println("Evaluation could not start.");
+                return 1;
+            }
+        }
         if (options.isUseApi() && !config.hasApiKey()) {
-            stderr.println("Error: -LLMAPI needs LLM_API_KEY in .env or the environment (see .env.example).");
+            stderr.println("Error: -LLMAPI needs LLM_API_KEY or OPENAI_API_KEY in the environment.");
             return 2;
         }
         BufferedReader reader;

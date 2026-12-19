@@ -6,12 +6,11 @@ import com.winedine.data.ConstraintsJson;
 import com.winedine.model.SearchConstraints;
 import com.winedine.model.SearchResult;
 
-import java.io.IOException;
 import java.io.StringReader;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import io.opentelemetry.instrumentation.openai.v1_1.OpenAITelemetry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -23,8 +22,6 @@ import java.util.List;
  * The API key is passed in from {@code AppConfig} (read from the local .env file) and is never printed.
  */
 public class OpenAILLMClient implements LLMClient {
-    private static final String ENDPOINT = "https://api.openai.com/v1/chat/completions";
-
     /** Sends a JSON request body and returns the JSON response body. Replaceable so tests need no network. */
     public interface Sender {
         String send(String jsonBody);
@@ -43,7 +40,7 @@ public class OpenAILLMClient implements LLMClient {
     private final Gson gson = new Gson();
 
     public OpenAILLMClient(String apiKey, String model) {
-        this(model, httpSender(apiKey), Clock.systemDefaultZone());
+        this(model, sdkSender(apiKey), Clock.systemDefaultZone());
     }
 
     public OpenAILLMClient(String model, Sender sender, Clock clock) {
@@ -123,28 +120,37 @@ public class OpenAILLMClient implements LLMClient {
         }
     }
 
-    private static Sender httpSender(String apiKey) {
-        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private static Sender sdkSender(String apiKey) {
+        OpenAIClient raw = OpenAIOkHttpClient.builder().apiKey(apiKey)
+                .timeout(Duration.ofSeconds(30)).build();
         return body -> {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(ENDPOINT))
-                    .timeout(Duration.ofSeconds(30))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + apiKey)
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
             try {
-                HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() != 200) {
-                    // Only the status code is reported: never echo headers, which contain the key.
-                    throw new LLMException("The language model service returned HTTP " + response.statusCode()
-                            + (response.statusCode() == 401 ? " (check LLM_API_KEY in your .env file)." : "."));
+                OpenAIClient client = raw;
+                if (EvalTrace.currentTelemetry() != null) {
+                    client = OpenAITelemetry.builder(EvalTrace.currentTelemetry())
+                            .setCaptureMessageContent(true).build().wrap(raw);
                 }
-                return response.body();
-            } catch (IOException e) {
-                throw new LLMException("Could not reach the language model service: " + e.getMessage(), e);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new LLMException("The request was interrupted.", e);
+                ChatRequest request = new Gson().fromJson(body, ChatRequest.class);
+                ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
+                        .model(request.model).temperature(request.temperature)
+                        .addSystemMessage(request.messages.get(0).content)
+                        .addUserMessage(request.messages.get(1).content).build();
+                var completion = client.chat().completions().create(params);
+                ChatResponse response = new ChatResponse();
+                response.choices = new ArrayList<>();
+                completion.choices().forEach(choice -> {
+                    Choice item = new Choice();
+                    item.message = new Message("assistant", choice.message().content().orElse(null));
+                    response.choices.add(item);
+                });
+                return new Gson().toJson(response);
+            } catch (com.openai.errors.OpenAIServiceException e) {
+                int status = e.statusCode();
+                throw new LLMException("The language model service returned HTTP " + status
+                        + (status == 401 ? " (check LLM_API_KEY)." : "."));
+            } catch (RuntimeException e) {
+                // SDK exceptions may include request details. Never expose them.
+                throw new LLMException("Could not reach the language model service.");
             }
         };
     }

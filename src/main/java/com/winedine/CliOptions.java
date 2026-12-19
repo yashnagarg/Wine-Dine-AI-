@@ -20,6 +20,7 @@ public final class CliOptions {
             "  -dataset FILE   restaurant dataset (default data/restaurants.json)",
             "  -history FILE   search history file (default data/history.json)",
             "  -help           show this help",
+            "  --eval-session  read and write evaluation JSON lines on standard streams",
             "",
             "With no -input the agent is interactive; type /help inside it.",
             "Exit codes: 0 ok, 1 could not start, 2 bad options.");
@@ -29,6 +30,7 @@ public final class CliOptions {
     private boolean useApi;
     private boolean useMock;
     private boolean help;
+    private boolean evalSession;
     private final Map<String, String> overrides = new HashMap<>();
 
     public static CliOptions parse(String[] args) {
@@ -44,6 +46,7 @@ public final class CliOptions {
                 case "-dataset": o.overrides.put("DATASET_PATH", value(args, ++i, a)); break;
                 case "-history": o.overrides.put("HISTORY_PATH", value(args, ++i, a)); break;
                 case "-help": case "--help": case "-h": o.help = true; break;
+                case "--eval-session": o.evalSession = true; break;
                 default: throw new IllegalArgumentException("Unknown option: " + a);
             }
         }
@@ -69,5 +72,6 @@ public final class CliOptions {
     public String getOutput() { return output; }
     public boolean isUseApi() { return useApi; }
     public boolean isHelp() { return help; }
+    public boolean isEvalSession() { return evalSession; }
     public Map<String, String> getOverrides() { return overrides; }
 }

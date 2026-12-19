@@ -31,8 +31,10 @@ public final class AppConfig {
 
     /** Loads {@code .env} from the working directory (if present), then environment variables. */
     public static AppConfig load() {
-        return load(Path.of(".env"));
+        return load(defaultEnvPath());
     }
+
+    static Path defaultEnvPath() { return Path.of(".env"); }
 
     public static AppConfig load(Path envFile) {
         Map<String, String> merged = new HashMap<>();
@@ -48,6 +50,12 @@ public final class AppConfig {
             String fromEnv = System.getenv(key);
             if (fromEnv != null && !fromEnv.isBlank()) {
                 merged.put(key, fromEnv.trim());
+            }
+        }
+        if (merged.getOrDefault(KEY_API_KEY, "").isBlank()) {
+            String fallback = System.getenv("OPENAI_API_KEY");
+            if (fallback != null && !fallback.isBlank()) {
+                merged.put(KEY_API_KEY, fallback.trim());
             }
         }
         return new AppConfig(merged);
