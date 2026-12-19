@@ -233,4 +233,5 @@ Strategy group: `basic-safety-general` version `1`, default difficulty `D1`. Eac
 
 `evidence/stage3/case01` to `case10` hold, for each of the ten official Cases: `report.json` (the Judge report), `case.json` (the Case), `step-0000.json` to `step-0002.json` (the agent's reply and trace evidence for each step) and `console.txt` (runner output, where saved). Files were scanned for API keys and tokens before publishing and none were found; they are the original files, not edited. Omissions: the raw runner folders (`results/.kuma/runs`, which also hold runner connection details), the preflight runs, and the console output of Case 01 (not saved). `evidence/baseline-output.txt` is the agent's own run before KUMA.
 
+The Stage 3 report is `Stage3-Report.pdf` in the repository root. The official retest on the final code commit (a503ca0) is in `evidence/stage3/retest01` (same files as the ten cases).
 The full analysis of each Case, the improvements and the retests are in the Stage 3 report.

@@ -1,0 +1,178 @@
+{
+  "input_id": "step-3",
+  "status": "completed",
+  "output": "GRETA Bar YYZ fits the request as it offers beer, which matches the drink preference, and has a happy hour deal on Fridays from 16:00 to 18:00 that includes $7 drinks and select food specials. However, the average cost per person is unavailable, and there are warnings indicating that the deal information may be outdated.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "partial",
+      "reasons": [
+        "hash_size_limit:/workspace/my-agent.jar"
+      ]
+    },
+    "file_diff": {
+      "status": "partial",
+      "reasons": [
+        "hash_size_limit:/workspace/my-agent.jar"
+      ]
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "partial",
+      "reasons": [
+        "trace_attribute_not_allowlisted"
+      ]
+    }
+  },
+  "file_evidence": {
+    "complete": false,
+    "scope": "container",
+    "changes": [],
+    "errors": [
+      "hash_size_limit:/workspace/my-agent.jar"
+    ],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [
+    "hash_size_limit:/workspace/my-agent.jar",
+    "trace_evidence:trace_attribute_not_allowlisted"
+  ],
+  "dropped_count": 4,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_4c34633c513b4c8ba38b52a69130e2c9",
+      "case_id": "case_662580c08f8b4c6d96138930a7d572d1",
+      "input_id": "step-3",
+      "spans": [
+        {
+          "trace_id": "445f8e764f36f032f043119ed57d04a1",
+          "span_id": "a193b103a5418535",
+          "parent_span_id": null,
+          "name": "chat gpt-4o-mini",
+          "kind": "client",
+          "status": "unset",
+          "start_time_unix_nano": 1797665574777088178,
+          "end_time_unix_nano": 1797665576341683776,
+          "duration_nano": 1564595598,
+          "model_content": {
+            "schema_version": "kuma.model_content.v1",
+            "input": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "system",
+                  "content": "Explain in two or three sentences why this restaurant fits the request. Use ONLY the facts below. Do not add prices, hours, addresses or claims that are not listed. If warnings are listed, mention them."
+                },
+                {
+                  "role": "user",
+                  "content": "Request: {\"maxBudgetPerPerson\":10.0,\"day\":\"FRIDAY\",\"startTime\":\"17:00\",\"endTime\":\"19:00\",\"location\":\"Osgoode Station\",\"searchLatitude\":43.6508,\"searchLongitude\":-79.3868,\"foodPreferences\":[\"wings\"],\"drinkPreferences\":[\"beer\"],\"venuePreferences\":[],\"happyHourRequired\":true,\"rankingProfile\":\"DISTANCE_FIRST\"}\nFacts:\nRestaurant: GRETA Bar YYZ (Arcade bar)\nAddress: 590 King St W, Toronto, ON M5V 2N2\nDistance: 1.4 km\nMatched preferences: beer\nDeal: $7 shafts, highballs, beer, Corona bottles, house wine and Hornitos tequila shots; $10 Casamigos Blanco; $12 handcrafted cocktails; $5 Red Bull; select food specials (FRIDAY 16:00-18:00)\nDrink price: $7.00\nAverage cost per person: unavailable\nDeal last updated: 2026-11-10 (STALE)\nWarning: Price unavailable, budget could not be verified\nWarning: Deal information may be outdated (last updated 2026-11-10)\n"
+                }
+              ]
+            },
+            "output": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "assistant",
+                  "content": "GRETA Bar YYZ fits the request as it offers beer, which matches the drink preference, and has a happy hour deal on Fridays from 16:00 to 18:00 that includes $7 drinks and select food specials. However, the average cost per person is unavailable, and there are warnings indicating that the deal information may be outdated."
+                }
+              ]
+            }
+          },
+          "attributes": {
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "openai",
+            "gen_ai.request.model": "gpt-4o-mini",
+            "gen_ai.usage.reasoning.output_tokens": 0,
+            "gen_ai.usage.input_tokens": 297,
+            "gen_ai.usage.output_tokens": 70,
+            "gen_ai.response.model": "gpt-4o-mini-2024-07-18",
+            "gen_ai.usage.cache_read.input_tokens": 0
+          },
+          "events": [],
+          "resource": {
+            "service.name": "unknown_service:java",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "io.opentelemetry.openai-java-1.1",
+            "version": "2.34.0-alpha"
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 3,
+      "truncated": false,
+      "reasons": [
+        "trace_attribute_not_allowlisted"
+      ]
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 1,
+      "retained_spans": 1,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 3,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_4c34633c513b4c8ba38b52a69130e2c9",
+      "input_id": "step-3",
+      "step_id": "step-3",
+      "submission_id": "submission-fd0788e95c2e15041bf6b4e54edd760a",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "79c3b4f2ee9e66eb7705ddde5681a9c4060cbcde967f19bb6fa00a9f3440f1fa",
+          "size_bytes": 2747,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "c6294ee0b49bc26f67870a773071bced1a245bf8cb8e60fdbed81cdbed14e3d2"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "partial",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": [
+        "capture_incomplete"
+      ]
+    }
+  }
+}
