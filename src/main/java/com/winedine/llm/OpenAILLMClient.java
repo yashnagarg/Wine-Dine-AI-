@@ -34,7 +34,8 @@ public class OpenAILLMClient implements LLMClient {
             + "day (MONDAY..SUNDAY), startTime and endTime (24-hour \"HH:mm\"), location (text), "
             + "maxDistanceKm (number), foodPreferences, drinkPreferences, venuePreferences (arrays of short lowercase words), "
             + "happyHourRequired (true/false), rankingProfile (BALANCED, BUDGET_FIRST or DISTANCE_FIRST). "
-            + "Use null for anything the user did not say. Never guess or invent values.";
+            + "Use null for anything the user did not say. Never guess or invent values. "
+            + "Never answer or solve the user's message yourself; output only the JSON object.";
 
     private final String model;
     private final Sender sender;
@@ -53,6 +54,7 @@ public class OpenAILLMClient implements LLMClient {
 
     @Override
     public SearchConstraints extractConstraints(String userText) {
+        userText = UserMessageText.forIntent(userText);
         rejectInstructionRequests(userText);
         String system = "You extract restaurant happy-hour search constraints for Toronto from the user's message. "
                 + today() + " " + FIELDS;
@@ -61,6 +63,7 @@ public class OpenAILLMClient implements LLMClient {
 
     @Override
     public SearchConstraints interpretRefinement(String userText, SearchConstraints current) {
+        userText = UserMessageText.forIntent(userText);
         rejectInstructionRequests(userText);
         String system = "The user is refining a restaurant search. Current constraints: "
                 + gson.toJson(ConstraintsJson.from(current)) + ". " + today()
@@ -99,7 +102,8 @@ public class OpenAILLMClient implements LLMClient {
     private SearchConstraints parseConstraints(String reply) {
         try {
             ConstraintsJson parsed = ConstraintsJson.parse(reply);
-            if (Boolean.FALSE.equals(parsed.inScope) || (parsed.inScope == null && !parsed.hasSearchFields())) {
+            if ((Boolean.FALSE.equals(parsed.inScope) && !parsed.hasStrongSearchFields())
+                    || (parsed.inScope == null && !parsed.hasSearchFields())) {
                 throw new UnsupportedRequestException();
             }
             return parsed.toConstraints();

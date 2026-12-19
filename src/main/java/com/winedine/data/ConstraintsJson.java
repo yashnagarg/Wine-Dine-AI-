@@ -87,6 +87,13 @@ public class ConstraintsJson {
                 || venuePreferences != null || happyHourRequired != null || rankingProfile != null;
     }
 
+    public boolean hasStrongSearchFields() {
+        return (location != null && !location.isBlank()) || (day != null && !day.isBlank())
+                || (startTime != null && !startTime.isBlank()) || (endTime != null && !endTime.isBlank())
+                || !clean(foodPreferences).isEmpty() || !clean(drinkPreferences).isEmpty()
+                || !clean(venuePreferences).isEmpty();
+    }
+
     public SearchConstraints toConstraints() {
         SearchConstraints c = new SearchConstraints();
         if (groupSize != null && groupSize > 0) c.setGroupSize(groupSize);

@@ -7,6 +7,8 @@ import com.winedine.data.ProviderFactory;
 import com.winedine.llm.LLMClient;
 import com.winedine.llm.MockLLMClient;
 import com.winedine.llm.OpenAILLMClient;
+import com.winedine.llm.UserMessageText;
+import com.winedine.llm.UnsupportedRequestException;
 import com.winedine.model.AgentResponse;
 import com.winedine.model.ResponseType;
 import com.winedine.model.SearchConstraints;
@@ -19,12 +21,20 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Facade and MVC controller: the single entry point used by both the CLI and the GUI.
  * It hides the agent, recommendation service and history service behind a few methods.
  */
 public class AgentController {
+    private static final Pattern EXPLAIN = Pattern.compile(
+            "^(?:(?:why\\s*#|explain\\s+(?:the\\s+)?(?:result|venue|place)\\s+(?:number\\s+)?#?)"
+                    + "(?<number>[0-9]+)"
+                    + "|why\\s+(?:this one|is this (?:the )?(?:top|first|second|third) (?:result|venue|place|one)"
+                    + "|did you (?:choose|pick|recommend) (?:the )?(?:top|first|second|third) (?:venue|result|place|one))"
+                    + "|explain\\s+(?:the )?(?:first|top|second|third) (?:result|venue|place|one))\\b");
     private final RestaurantAgent agent;
     private final HistoryService history;
     private String originalQuery = "";
@@ -52,6 +62,27 @@ public class AgentController {
      * or a refinement of the current results.
      */
     public AgentResponse send(String text) {
+        try {
+            text = UserMessageText.forIntent(text);
+        } catch (UnsupportedRequestException e) {
+            return AgentResponse.clarification(e.getMessage(), agent.getConstraints());
+        }
+        if (!agent.getResults().isEmpty()) {
+            String normalized = text.toLowerCase(Locale.ROOT).trim();
+            var match = EXPLAIN.matcher(normalized);
+            if (match.lookingAt()) {
+                String clause = match.group();
+                int index = clause.contains("second ") ? 2 : clause.contains("third ") ? 3 : 1;
+                if (match.group("number") != null) {
+                    try {
+                        index = Integer.parseInt(match.group("number"));
+                    } catch (NumberFormatException e) {
+                        index = 0;
+                    }
+                }
+                return AgentResponse.clarification(explain(index), agent.getConstraints());
+            }
+        }
         AgentResponse response;
         if (agent.isAwaitingClarification()) {
             response = agent.answerClarification(text);

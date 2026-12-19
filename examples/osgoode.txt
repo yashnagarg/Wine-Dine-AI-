@@ -1,0 +1,3 @@
+Find a happy hour near Osgoode Station on Friday between 5pm and 7pm with a budget under $15 per person. I want cheap beer and wings.
+Make it $10 per person and sort the results closest first.
+Why did you choose the top venue? Explain using only the deal, price, distance, and any freshness warnings from your dataset.
