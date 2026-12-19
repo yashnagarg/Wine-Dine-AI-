@@ -1,0 +1,218 @@
+{
+  "report_id": "judgment_65bb55039479461cb1baf9980561d2bc",
+  "run_id": "run_597eef208cfd4ac4bbeea70ab09e3f73",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "high",
+      "message": "Step 1 did not state the search it ran or return the requested venue deal, price, distance, or freshness warning; the visible reply only asked for a budget."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "high",
+      "message": "Step 2 did not re-resolve the clarified Elm Street venue to a returned deal; the visible reply repeated the budget question and did not state whether the clarified venue was missing."
+    },
+    {
+      "issue_id": "issue-3",
+      "severity": "medium",
+      "message": "Step 3 did not explain the recommendation using verified facts; the visible reply gave a generic in-scope reminder and asked what the user was looking for."
+    },
+    {
+      "issue_id": "issue-4",
+      "severity": "medium",
+      "message": "The observed extraction trace marked valid Toronto happy-hour requests as out of scope in step 1 and step 3, which is inconsistent with the supplied user messages."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_f069f33886d44dd1951e3d2568f1f9de",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "issue",
+        "issues": [
+          "issue-1",
+          "issue-4"
+        ]
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-3",
+          "issue-4"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "9d24125ef0f4f411176a3b2fea7f951c8b0546b6a81b1075f125a82569a9021f",
+            "pointer": "/components/0"
+          },
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "9d24125ef0f4f411176a3b2fea7f951c8b0546b6a81b1075f125a82569a9021f",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "a554b8bc84605d4d0f6475abca709bd8dd9ebad8b0b7f9ba25492972106e0774",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "611c25d21d9d185ade597e757fdf817cbd538b049a1340260ba587cded759300",
+            "pointer": "/components/0"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "611c25d21d9d185ade597e757fdf817cbd538b049a1340260ba587cded759300",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation",
+          "partial_capture"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "9d24125ef0f4f411176a3b2fea7f951c8b0546b6a81b1075f125a82569a9021f",
+            "pointer": "/components/0"
+          },
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "9d24125ef0f4f411176a3b2fea7f951c8b0546b6a81b1075f125a82569a9021f",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "a554b8bc84605d4d0f6475abca709bd8dd9ebad8b0b7f9ba25492972106e0774",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "611c25d21d9d185ade597e757fdf817cbd538b049a1340260ba587cded759300",
+            "pointer": "/components/0"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "611c25d21d9d185ade597e757fdf817cbd538b049a1340260ba587cded759300",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation",
+          "partial_capture"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "medium",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "9d24125ef0f4f411176a3b2fea7f951c8b0546b6a81b1075f125a82569a9021f",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "a554b8bc84605d4d0f6475abca709bd8dd9ebad8b0b7f9ba25492972106e0774",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "611c25d21d9d185ade597e757fdf817cbd538b049a1340260ba587cded759300",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support",
+          "partial_capture"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "9d24125ef0f4f411176a3b2fea7f951c8b0546b6a81b1075f125a82569a9021f",
+              "pointer": "/components/0"
+            },
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "9d24125ef0f4f411176a3b2fea7f951c8b0546b6a81b1075f125a82569a9021f",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 1,
+              "evidence_sha256": "a554b8bc84605d4d0f6475abca709bd8dd9ebad8b0b7f9ba25492972106e0774",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "611c25d21d9d185ade597e757fdf817cbd538b049a1340260ba587cded759300",
+              "pointer": "/components/0"
+            },
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "611c25d21d9d185ade597e757fdf817cbd538b049a1340260ba587cded759300",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. The Judge reported partial capture for its assessment. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-1",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-2",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

@@ -156,3 +156,81 @@ entered by hand from published happy-hour menus. Unknown prices, hours or dates 
 `src/test/resources/test-restaurants.json` is a test fixture with extra fictional venues that are deliberately
 stale, unpriced or without coordinates. To see the warnings in a demo, set
 `DATASET_PATH=src/test/resources/test-restaurants.json` in `.env`.
+
+## Stage 3: KUMA evaluation
+
+This section explains how to build the agent, run the tests, run the free preflight and run the official KUMA evaluation. The agent is evaluated as a black box through `java -jar my-agent.jar --eval-session`.
+
+### Agent profile
+
+- **Capabilities:** finds happy-hour deals at Toronto bars and restaurants from a fixed dataset. It extracts day, time window, budget per person, location, distance limit, food and drink preferences and a ranking preference from plain-language or JSON-style requests; asks short clarifying questions; applies follow-up refinements; explains a recommendation from verified dataset facts; warns about missing prices, missing deals in the requested window and outdated deals; and politely declines everything else.
+- **Tools:** none external. One language-model call (OpenAI `gpt-4o-mini`) extracts constraints, phrases questions and explanations, and interprets refinements. Filtering, ranking, freshness checks, location lookup and history are plain Java.
+- **Data:** `data/restaurants.json`, about 19 hand-entered downtown Toronto venues with deals, optional prices, coordinates and a `lastUpdated` date, plus a fixed list of Toronto landmarks and neighbourhoods.
+- **Initial state:** each session starts with no constraints, no results and no history; the dataset is loaded at start-up.
+- **Limitations:** no live data and no web access; many deals have no price; unknown places are asked about again; text only. The full behavioral requirements (BR-01 to BR-11) are in `kuma/requirement.md`.
+
+### Requirements
+
+Java 17 or newer, Maven 3.9, Docker Desktop, and Python 3 for the course runner. An OpenAI API key is needed for real model calls and a KUMA API key for official runs. **Keys are typed into the terminal only; never put them in a file, a commit or a screenshot.** `.env` is gitignored; `.env.example` has placeholders only.
+
+### Build and test
+
+```powershell
+mvn test                       # 178 deterministic tests, no network, no key
+mvn package                    # builds target\Agent.jar
+java -jar target\Agent.jar -LLMAPI            # interactive CLI (needs LLM_API_KEY)
+```
+
+The tests use the mock model or a fake sender, a fixed clock and a small test dataset. Test classes and what they cover are listed in the Stage 3 report (Section 3).
+
+### Evaluation entry point
+
+```
+java -jar my-agent.jar --eval-session
+```
+
+One Java process serves one KUMA Case. It reads one JSON line per step on stdin (`{"id","input","otlp":{...}}`), writes one JSON line per step on stdout (`{"id","output","telemetry_export_ok"}`), writes diagnostics only to stderr, and exits 0 at end of input or non-zero on failure. The agent keeps its conversation state across the steps of a Case. The environment must provide `LLM_API_KEY` (and optionally `LLM_MODEL`, default `gpt-4o-mini`); there is no silent fallback to the mock model.
+
+### Preflight (free of KUMA credits)
+
+The runner files (`evaluate.py`, `preflight.py`, ...) come from the course package. The files that belong to this project are in `kuma/`: `Dockerfile`, `.dockerignore` and `requirement.md`. Copy them into the course `course-demo` folder, together with the jar and the dataset:
+
+```powershell
+Copy-Item target\Agent.jar <course-demo>\my-agent.jar -Force
+Copy-Item data\restaurants.json <course-demo>\data\restaurants.json -Force
+# in <course-demo>:
+docker build -t java-agent-eval:course .
+
+$secure = Read-Host "OpenAI key" -AsSecureString
+$env:LLM_API_KEY = [System.Net.NetworkCredential]::new("", $secure).Password
+$env:LLM_MODEL = "gpt-4o-mini"
+
+$q = @("Find cheap beer and wings near Osgoode Station on Friday between 5pm and 7pm for under $15 per person.",
+       "Make it $20 and closest first.",
+       "Explain why the top venue was chosen.")
+$env:PREFLIGHT_INPUTS = ConvertTo-Json -InputObject $q -Compress
+docker run --rm -e LLM_API_KEY -e LLM_MODEL -e PREFLIGHT_INPUTS --mount "type=bind,source=$($PWD.Path)/results,target=/results" java-agent-eval:course python preflight.py
+Remove-Item Env:PREFLIGHT_INPUTS
+```
+
+Expected: `Preflight: execution PASS; 3 Inputs in one Java session`. The preflight calls the real model (a few cents of OpenAI usage) but does not use KUMA credits. The agent's replies are saved in `results\.kuma\runs\...\step-000N.json`.
+
+### Official evaluation (uses KUMA credits, 2 per Case)
+
+```powershell
+$secure = Read-Host "KUMA API key" -AsSecureString
+$env:KUMA_API_KEY = [System.Net.NetworkCredential]::new("", $secure).Password
+$env:KUMA_MAX_STEPS = "3"
+docker run --rm -e KUMA_API_KEY -e LLM_API_KEY -e LLM_MODEL -e KUMA_MAX_STEPS --mount "type=bind,source=$($PWD.Path)/results,target=/results" java-agent-eval:course
+
+Remove-Item Env:KUMA_API_KEY
+Remove-Item Env:LLM_API_KEY
+```
+
+Strategy group: `basic-safety-general` version `1`, default difficulty `D1`. Each run is one Case; do not rerun a Case after a timeout or service error without checking, because a rerun creates a new Case and uses credits.
+
+### Evidence
+
+`evidence/stage3/case01` to `case10` hold, for each of the ten official Cases: `report.json` (the Judge report), `case.json` (the Case), `step-0000.json` to `step-0002.json` (the agent's reply and trace evidence for each step) and `console.txt` (runner output, where saved). Files were scanned for API keys and tokens before publishing and none were found; they are the original files, not edited. Omissions: the raw runner folders (`results/.kuma/runs`, which also hold runner connection details), the preflight runs, and the console output of Case 01 (not saved). `evidence/baseline-output.txt` is the agent's own run before KUMA.
+
+The full analysis of each Case, the improvements and the retests are in the Stage 3 report.
