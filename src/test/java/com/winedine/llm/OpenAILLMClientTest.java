@@ -91,6 +91,23 @@ class OpenAILLMClientTest {
     }
 
     @Test
+    void strongFieldsOverrideFalseScopeButGroupAndBudgetDoNot() {
+        OpenAILLMClient supported = new OpenAILLMClient("m", body -> reply("""
+                {"inScope":false,"location":"Osgoode Station","day":"FRIDAY",
+                 "startTime":"17:00","endTime":"19:00","maxBudgetPerPerson":15,
+                 "drinkPreferences":["beer"],"foodPreferences":["wings"]}
+                """), CLOCK);
+        SearchConstraints constraints = supported.extractConstraints("Find a happy hour near Osgoode Station");
+        assertEquals("Osgoode Station", constraints.getLocation());
+        assertEquals(DayOfWeek.FRIDAY, constraints.getDay());
+        assertEquals(List.of("beer"), constraints.getDrinkPreferences());
+
+        OpenAILLMClient unsupported = new OpenAILLMClient("m", body ->
+                reply("{\"inScope\":false,\"groupSize\":4,\"maxBudgetPerPerson\":15}"), CLOCK);
+        assertThrows(UnsupportedRequestException.class, () -> unsupported.extractConstraints("Can you book for 4?"));
+    }
+
+    @Test
     void invalidRefinementIsPoliteAndPreservesCurrentConstraints() {
         OpenAILLMClient llm = new OpenAILLMClient("m", body -> reply("Sorry, I can't help."), CLOCK);
         var agent = new com.winedine.agent.RestaurantAgent(llm, null);
