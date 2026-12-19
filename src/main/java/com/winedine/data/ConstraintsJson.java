@@ -2,6 +2,10 @@ package com.winedine.data;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import java.io.IOException;
+import java.io.StringReader;
 import com.winedine.model.RankingProfile;
 import com.winedine.model.SearchConstraints;
 
@@ -17,6 +21,7 @@ import java.util.Locale;
  * Parsing is lenient: a value that cannot be understood is treated as "not given".
  */
 public class ConstraintsJson {
+    public Boolean inScope;
     public Integer groupSize;
     public Double maxBudgetPerPerson;
     public Double maxDrinkPrice;
@@ -63,12 +68,23 @@ public class ConstraintsJson {
         if (start < 0 || end <= start) {
             throw new JsonParseException("no JSON object found");
         }
-        ConstraintsJson j = new Gson().fromJson(new java.io.StringReader(text.substring(start, end + 1)),
-                ConstraintsJson.class);
-        if (j == null) {
-            throw new JsonParseException("empty JSON");
+        try {
+            JsonReader reader = new JsonReader(new StringReader(text.substring(start, end + 1)));
+            ConstraintsJson j = new Gson().getAdapter(ConstraintsJson.class).read(reader);
+            if (j == null || reader.peek() != JsonToken.END_DOCUMENT) {
+                throw new JsonParseException("empty or incomplete JSON");
+            }
+            return j;
+        } catch (IOException | IllegalStateException | NumberFormatException e) {
+            throw new JsonParseException("invalid JSON", e);
         }
-        return j;
+    }
+
+    public boolean hasSearchFields() {
+        return groupSize != null || maxBudgetPerPerson != null || maxDrinkPrice != null
+                || day != null || startTime != null || endTime != null || location != null
+                || maxDistanceKm != null || foodPreferences != null || drinkPreferences != null
+                || venuePreferences != null || happyHourRequired != null || rankingProfile != null;
     }
 
     public SearchConstraints toConstraints() {

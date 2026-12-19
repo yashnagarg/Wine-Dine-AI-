@@ -4,6 +4,7 @@ import com.winedine.data.DataLoadException;
 import com.winedine.data.LocationNotFoundException;
 import com.winedine.llm.LLMClient;
 import com.winedine.llm.LLMException;
+import com.winedine.llm.UnsupportedRequestException;
 import com.winedine.llm.MockLLMClient;
 import com.winedine.model.AgentResponse;
 import com.winedine.model.SearchConstraints;
@@ -51,6 +52,8 @@ public class RestaurantAgent {
         reset();
         try {
             constraints.update(llm.extractConstraints(text));
+        } catch (UnsupportedRequestException e) {
+            return AgentResponse.clarification(e.getMessage(), constraints.copy());
         } catch (LLMException e) {
             return AgentResponse.error(e.getMessage());
         }
@@ -63,6 +66,8 @@ public class RestaurantAgent {
         if (!isSkip(text)) {
             try {
                 constraints.update(llm.interpretRefinement(text, constraints));
+            } catch (UnsupportedRequestException e) {
+                return AgentResponse.clarification(e.getMessage(), constraints.copy());
             } catch (LLMException e) {
                 return AgentResponse.error(e.getMessage());
             }
@@ -76,6 +81,8 @@ public class RestaurantAgent {
     public AgentResponse refine(String text) {
         try {
             constraints.update(llm.interpretRefinement(text, constraints));
+        } catch (UnsupportedRequestException e) {
+            return AgentResponse.clarification(e.getMessage(), constraints.copy());
         } catch (LLMException e) {
             return AgentResponse.error(e.getMessage());
         }
