@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.winedine.model.SearchConstraints;
+import com.google.gson.JsonParser;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -38,6 +39,10 @@ class OpenAILLMClientTest {
         assertEquals(List.of("wings"), c.getFoodPreferences());
         assertTrue(sent.get(0).contains("test-model"));
         assertTrue(sent.get(0).contains("Today is 2026-11-09 (MONDAY)"));
+        var request = JsonParser.parseString(sent.get(0)).getAsJsonObject();
+        assertEquals(0.0, request.get("temperature").getAsDouble());
+        assertEquals("system", request.getAsJsonArray("messages").get(0).getAsJsonObject().get("role").getAsString());
+        assertEquals("user", request.getAsJsonArray("messages").get(1).getAsJsonObject().get("role").getAsString());
     }
 
     @Test

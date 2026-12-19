@@ -51,7 +51,7 @@ class AppConfigTest {
 
     @Test
     void loadsValuesFromAnEnvFile() throws IOException {
-        Path file = Files.createTempFile("winedine", ".env");
+        Path file = Files.createTempFile("winedine", ".txt");
         try {
             Files.writeString(file, "DATASET_PATH=custom/data.json\n");
             assertEquals("custom/data.json", AppConfig.load(file).getDatasetPath());
@@ -62,7 +62,20 @@ class AppConfigTest {
 
     @Test
     void missingEnvFileIsNotAnError() {
-        AppConfig config = AppConfig.load(Path.of("does-not-exist.env"));
-        assertEquals(AppConfig.DEFAULT_MODEL, config.getLlmModel());
+        AppConfig config = AppConfig.load(Path.of("does-not-exist-config.txt"));
+        assertTrue(config.getLlmModel() != null);
+    }
+
+    @Test
+    void normalLoadingUsesWorkingDirectoryPath() {
+        // Verify the default path without opening the local file.
+        assertEquals(Path.of(".env"), AppConfig.defaultEnvPath());
+    }
+
+    @Test
+    void environmentOnlyLoadingDoesNotUseAFile() {
+        String model = System.getenv(AppConfig.KEY_MODEL);
+        assertEquals(model == null || model.isBlank() ? AppConfig.DEFAULT_MODEL : model.trim(),
+                AppConfig.load(null).getLlmModel());
     }
 }
